@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyCustomShop - Checkout</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Widget CSS -->
+    <link rel="stylesheet" href="http://localhost:3001/superpayment-widget.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>MyCustomShop</h1>
+            <p class="subtitle">Tu tienda online de confianza</p>
+        </header>
+
+        <main class="checkout-container">
+            <div class="checkout-content">
+                <!-- Resumen del Pedido -->
+                <section class="order-summary">
+                    <h2>Resumen del Pedido</h2>
+                    <div class="order-details">
+                        <div class="order-item">
+                            <span class="item-name">Producto Ejemplo Premium</span>
+                            <span class="item-price">€99.99</span>
+                        </div>
+                        <div class="order-item">
+                            <span class="item-name">Envío estándar</span>
+                            <span class="item-price">€5.00</span>
+                        </div>
+                        <div class="order-total">
+                            <span>Total:</span>
+                            <span class="total-amount">€104.99</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Información del Cliente (Prellenada) -->
+                <section class="customer-info">
+                    <h2>Información de Envío</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Nombre:</label>
+                            <span>Alberto Ramírez</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Email:</label>
+                            <span>alberto.ramirez@example.com</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Dirección:</label>
+                            <span>Carrer Merce Rodoreda 7, Tarragona, 43001</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Teléfono:</label>
+                            <span>+34 600 123 456</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Métodos de Pago -->
+                <section class="payment-methods">
+                    <h2>Método de Pago</h2>
+                    <div class="payment-options">
+                        <button class="payment-option" id="superpayment-btn">
+                            <span class="payment-icon">💳</span>
+                            <span class="payment-text">Pagar con SuperPayment</span>
+                        </button>
+                        <p class="payment-hint">
+                            Usa tu voucher y código para completar el pago de forma rápida y segura
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Mensaje de Confirmación (oculto inicialmente) -->
+                <section class="confirmation-message" id="confirmation-message" style="display: none;">
+                    <div class="confirmation-content">
+                        <div class="confirmation-icon">✅</div>
+                        <h2>¡Pago Procesado Exitosamente!</h2>
+                        <p>Tu pedido ha sido confirmado y está siendo procesado.</p>
+                        <div class="confirmation-details">
+                            <p><strong>ID de Pedido:</strong> <span id="order-id-display">ORD-2024-001</span></p>
+                            <p><strong>Total Pagado:</strong> <span id="order-total-display">€104.99</span></p>
+                        </div>
+                        <p class="confirmation-note">
+                            Recibirás un email de confirmación en breve.
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Contenedor para el widget (debe estar fuera del container para position: fixed) -->
+    <div id="superpayment-widget-container"></div>
+
+    <!-- Cargar el widget desde el servicio widget -->
+    <script src="http://localhost:3001/superpayment-widget.iife.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+

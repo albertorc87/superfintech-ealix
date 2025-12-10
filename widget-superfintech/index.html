@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SuperPayment Widget - Development</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            background: #f5f5f5;
+        }
+        .demo-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 12px 24px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-container">
+        <h1>SuperPayment Widget - Demo</h1>
+        <p>Este es un entorno de desarrollo para probar el widget.</p>
+        <button id="openWidget">Abrir Widget</button>
+        <div id="widget-container"></div>
+    </div>
+    <script type="module" src="/src/widget.js"></script>
+    <script type="module">
+        // Demo script para probar el widget
+        document.getElementById('openWidget').addEventListener('click', () => {
+            if (window.SuperPaymentWidget) {
+                window.SuperPaymentWidget.init({
+                    containerId: 'widget-container',
+                    apiUrl: 'http://localhost:8000/api',
+                    onSuccess: (data) => {
+                        console.log('Pago exitoso:', data);
+                        alert('Pago procesado exitosamente');
+                    },
+                    onError: (error) => {
+                        console.error('Error:', error);
+                        alert('Error al procesar el pago');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+

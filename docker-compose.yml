@@ -1,0 +1,76 @@
+
+services:
+  # Base de datos PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: superfintech-db
+    env_file:
+      - ./api-superfintech/superfintech_api/.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superfintech_user -d superfintech_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - superfintech-network
+
+  # API Django
+  api:
+    build:
+      context: ./api-superfintech
+      dockerfile: Dockerfile
+    container_name: superfintech-api
+    env_file:
+      - ./api-superfintech/superfintech_api/.env
+    volumes:
+      - ./api-superfintech:/app
+      - static_volume:/app/staticfiles
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - superfintech-network
+
+  # Widget - Servidor Nginx para archivos estáticos
+  widget:
+    image: nginx:alpine
+    container_name: superfintech-widget
+    volumes:
+      - ./widget-superfintech/dist:/usr/share/nginx/html:ro
+      - ./widget-superfintech/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "3001:80"
+    depends_on:
+      - api
+    networks:
+      - superfintech-network
+
+  # Host - Servidor Nginx para archivos estáticos
+  host:
+    image: nginx:alpine
+    container_name: superfintech-host
+    volumes:
+      - ./host-mycustomshop:/usr/share/nginx/html:ro
+      - ./host-mycustomshop/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "3002:80"
+    depends_on:
+      - api
+      - widget
+    networks:
+      - superfintech-network
+
+volumes:
+  postgres_data:
+  static_volume:
+
+networks:
+  superfintech-network:
+    driver: bridge
+
