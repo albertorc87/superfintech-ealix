@@ -42,11 +42,19 @@
     <script type="module" src="/src/widget.js"></script>
     <script type="module">
         // Demo script para probar el widget
-        document.getElementById('openWidget').addEventListener('click', () => {
-            if (window.SuperPaymentWidget) {
-                window.SuperPaymentWidget.init({
+        // Esperar a que el widget esté disponible
+        function initDemo() {
+            const initFn = window.SuperPaymentWidget?.initSuperPaymentWidget || 
+                          window.SuperPaymentWidget?.init ||
+                          window.initSuperPaymentWidget;
+            
+            if (initFn) {
+                const widget = initFn({
                     containerId: 'widget-container',
                     apiUrl: 'http://localhost:8000/api',
+                    apiKey: '1bAI-2G3T793552mqTr2TXIITRT6wFrJj44sSehrF2Q', // API key de prueba
+                    orderId: 'DEMO-ORDER-001',
+                    orderValue: 99.99,
                     onSuccess: (data) => {
                         console.log('Pago exitoso:', data);
                         alert('Pago procesado exitosamente');
@@ -54,10 +62,27 @@
                     onError: (error) => {
                         console.error('Error:', error);
                         alert('Error al procesar el pago');
+                    },
+                    onClose: () => {
+                        console.log('Widget cerrado');
                     }
                 });
+                
+                document.getElementById('openWidget').addEventListener('click', () => {
+                    widget.open();
+                });
+            } else {
+                console.log('Esperando a que el widget se cargue...');
+                setTimeout(initDemo, 100);
             }
-        });
+        }
+        
+        // Iniciar cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initDemo);
+        } else {
+            initDemo();
+        }
     </script>
 </body>
 </html>

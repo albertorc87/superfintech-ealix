@@ -2,6 +2,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
+from django.conf import settings
 from ..serializers.payment_serializer import PaymentCreateSerializer, PaymentSerializer
 from core.payments.models import Payment
 from core.merchants.models import Merchant
@@ -57,7 +58,7 @@ class PaymentCreateView(APIView):
             return Response(
                 {
                     'success': False,
-                    'error': 'No se pudo determinar el dominio de origen de la petición. Se requiere header Origin o Referer.',
+                    'error': 'No se pudo determinar el dominio de origen de la petición.',
                     'status': 'rejected'
                 },
                 status=status.HTTP_403_FORBIDDEN
@@ -67,8 +68,18 @@ class PaymentCreateView(APIView):
         domain_from_request = domain_from_request.lower().strip()
         merchant_domain = merchant.domain.lower().strip()
         
-        # Validar que el dominio coincida exactamente con el registrado
-        if domain_from_request != merchant_domain:
+        # Obtener dominios adicionales permitidos desde configuración
+        allowed_testing_domains = [
+            domain.lower().strip() 
+            for domain in getattr(settings, 'ALLOWED_DOMAINS_FOR_TESTING', [])
+            if domain.strip()
+        ]
+        
+        # Validar que el dominio coincida con el registrado o esté en la lista de permitidos
+        is_merchant_domain = domain_from_request == merchant_domain
+        is_allowed_testing_domain = domain_from_request in allowed_testing_domains
+        
+        if not is_merchant_domain and not is_allowed_testing_domain:
             # Log del intento fallido (para seguridad)
             self.log_security_event(request, merchant, domain_from_request, 'domain_mismatch')
             

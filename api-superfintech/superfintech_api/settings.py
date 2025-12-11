@@ -140,10 +140,22 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # CORS Configuration - ESTRICTO
 # Solo permitir orígenes específicos registrados
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3001",  # Widget
+    "http://localhost:3000",  # Widget Dev (Vite)
+    "http://localhost:3001",  # Widget (Producción)
     "http://localhost:3002",  # Host MyCustomShop
+    "http://127.0.0.1:3000",
     "http://127.0.0.1:3001",
     "http://127.0.0.1:3002",
+]
+
+# Dominios adicionales permitidos para validación (separados por comas)
+# Útil para herramientas de demo, testing, o webs de producción para testing
+# Ejemplo: ALLOWED_DOMAINS_FOR_TESTING=localhost:3000,demo.example.com
+# Si no se configura, no se permiten dominios adicionales (más seguro)
+ALLOWED_DOMAINS_FOR_TESTING = [
+    domain.strip() 
+    for domain in os.environ.get('ALLOWED_DOMAINS_FOR_TESTING', '').split(',')
+    if domain.strip()
 ]
 
 # No permitir cualquier origen

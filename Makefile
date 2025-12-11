@@ -87,6 +87,14 @@ init-data:
 build-widget:
 	cd widget-superfintech && npm install && npm run build
 
+# Levantar widget en modo desarrollo (Vite)
+widget-dev:
+	$(COMPOSE) up -d widget-dev
+
+# Ver logs del widget dev
+logs-widget-dev:
+	$(COMPOSE) logs -f widget-dev
+
 # Limpiar todo (contenedores y volúmenes)
 clean: down-volumes
 	@echo "Contenedores y volúmenes eliminados"

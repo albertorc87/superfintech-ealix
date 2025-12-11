@@ -8,15 +8,24 @@ Widget embebible para procesar pagos con voucher y code.
 # Instalar dependencias
 npm install
 
-# Modo desarrollo
+# Modo desarrollo (servidor de desarrollo con hot reload)
+# Abre http://localhost:3000 para probar el widget
 npm run dev
 
 # Build para producción
 npm run build
 
+# Build en modo watch (recompila automáticamente al cambiar archivos)
+npm run build:watch
+
 # Preview del build
 npm run preview
 ```
+
+**Nota importante**: 
+- El servidor de desarrollo de Vite corre en el puerto **3000** (http://localhost:3000)
+- El puerto **3001** es para el contenedor Docker que sirve los archivos compilados desde `dist/`
+- Para desarrollo local, usa `npm run dev` y accede a http://localhost:3000
 
 ## Uso
 

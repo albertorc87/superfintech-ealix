@@ -16,16 +16,7 @@ Página de checkout de ejemplo que integra el widget de SuperPayment.
    npm run build
    ```
 
-2. Abre `index.html` en un navegador o sirve la carpeta con un servidor HTTP:
-   ```bash
-   # Con Python
-   python -m http.server 8080
-   
-   # Con Node.js (http-server)
-   npx http-server -p 8080
-   ```
-
-3. Accede a `http://localhost:8080`
+2. Accede a `http://localhost:3002`
 
 ## Características
 
@@ -51,5 +42,3 @@ const ORDER_CONFIG = {
 
 - El widget debe estar compilado y disponible en `../widget-superfintech/dist/`
 - La API debe estar corriendo en la URL configurada
-- Para desarrollo local, asegúrate de que CORS esté configurado correctamente en la API
-

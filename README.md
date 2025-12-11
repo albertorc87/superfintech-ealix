@@ -2,11 +2,11 @@
 
 Sistema de pago con widget embebible, host de ejemplo y API Django.
 
-## 🚀 Inicio Rápido
+## Inicio
 
 ### Requisitos Previos
 
-- Docker y Docker Compose instalados
+- Docker
 - Node.js y npm (para compilar el widget si es necesario)
 
 ### 1. Compilar el Widget
@@ -23,10 +23,12 @@ cd ..
 Copia el archivo de ejemplo y crea tu archivo `.env`:
 
 ```bash
-cp api-superfintech\superfintech_api\.env.example api-superfintech\superfintech_api\.env
+cp api-superfintech/superfintech_api/.env.example api-superfintech/superfintech_api/.env
 ```
 
 Edita el archivo `.env` con tus valores si es necesario (por defecto funcionará con los valores del ejemplo).
+
+**Variable importante**: `ALLOWED_DOMAINS_FOR_TESTING` permite dominios adicionales para testing (ej: `localhost:3000` para el servidor de desarrollo del widget). En producción, puedes añadir dominios de testing separados por comas.
 
 ### 3. Levantar los Servicios
 
@@ -34,7 +36,7 @@ Edita el archivo `.env` con tus valores si es necesario (por defecto funcionará
 # Opción 1: Con Docker Compose directamente
 docker-compose up --build
 
-# Opción 2: Con Makefile (recomendado)
+# Opción 2: Con Makefile
 make up-build
 ```
 
@@ -260,47 +262,6 @@ widget.close();
 3. **CORS**: El dominio desde el que cargas el widget debe estar permitido en la configuración CORS de la API
 4. **HTTPS en Producción**: En producción, usa HTTPS para todas las conexiones
 
-### Ejemplo con Framework (React/Vue/Angular)
-
-El widget funciona con cualquier framework. Solo necesitas:
-
-1. Cargar el script del widget
-2. Inicializar cuando el componente esté montado
-3. Usar los callbacks para manejar eventos
-
-**Ejemplo React:**
-```jsx
-import { useEffect, useRef } from 'react';
-
-function Checkout() {
-    const widgetRef = useRef(null);
-
-    useEffect(() => {
-        if (window.SuperPaymentWidget && !widgetRef.current) {
-            widgetRef.current = window.SuperPaymentWidget.init({
-                containerId: 'superpayment-widget-container',
-                apiUrl: 'http://localhost:8000/api',
-                apiKey: 'tu_api_key',
-                orderId: 'ORD-001',
-                orderValue: 104.99,
-                onSuccess: (data) => {
-                    console.log('Pago exitoso:', data);
-                }
-            });
-        }
-    }, []);
-
-    return (
-        <div>
-            <button onClick={() => widgetRef.current?.open()}>
-                Pagar
-            </button>
-            <div id="superpayment-widget-container"></div>
-        </div>
-    );
-}
-```
-
 ## 📡 API Endpoints
 
 ### Base URL
@@ -398,87 +359,7 @@ Origin: <dominio_registrado_del_merchant>  # Se valida automáticamente
 
 ---
 
-### 2. Listar Pagos (GET)
-
-Lista todos los pagos (requiere autenticación de admin).
-
-**Endpoint**: `GET /api/v1/payments/`
-
-**Autenticación**: Requiere sesión de Django Admin (login en `/admin/`)
-
-**Query Parameters** (todos opcionales):
-- `merchant_id`: Filtrar por ID de merchant
-- `status`: Filtrar por estado (pending, approved, rejected, failed)
-- `date_from`: Fecha desde (formato: YYYY-MM-DD)
-- `date_to`: Fecha hasta (formato: YYYY-MM-DD)
-- `search`: Buscar por order_id o voucher_code
-- `ordering`: Ordenar por campo (ej: `-created_at`, `order_value`)
-- `page`: Número de página (paginación)
-- `page_size`: Tamaño de página (default: 50)
-
-**Ejemplo**:
-```
-GET /api/v1/payments/?status=approved&date_from=2024-12-01&ordering=-created_at
-```
-
-**Respuesta** (200):
-```json
-{
-    "count": 150,
-    "next": "http://localhost:8000/api/v1/payments/?page=2",
-    "previous": null,
-    "results": [
-        {
-            "id": 1,
-            "merchant": {
-                "id": 1,
-                "name": "MyCustomShop",
-                "domain": "localhost:3002",
-                "is_active": true,
-                "created_at": "2024-12-10T10:00:00Z"
-            },
-            "order_id": "ORD-2024-001",
-            "order_value": "104.99",
-            "voucher_code_display": "VCH-2024***",
-            "status": "approved",
-            "error_message": null,
-            "created_at": "2024-12-10T10:30:00Z",
-            "updated_at": "2024-12-10T10:30:01Z",
-            "ip_address": "127.0.0.1"
-        }
-    ]
-}
-```
-
----
-
-### 3. Detalle de Pago (GET)
-
-Obtiene los detalles de un pago específico.
-
-**Endpoint**: `GET /api/v1/payments/{id}/`
-
-**Autenticación**: Requiere sesión de Django Admin
-
-**Respuesta** (200):
-```json
-{
-    "id": 1,
-    "merchant": {
-        "id": 1,
-        "name": "MyCustomShop",
-        "domain": "localhost:3002"
-    },
-    "order_id": "ORD-2024-001",
-    "order_value": "104.99",
-    "voucher_code_display": "VCH-2024***",
-    "status": "approved",
-    "created_at": "2024-12-10T10:30:00Z",
-    "updated_at": "2024-12-10T10:30:01Z"
-}
-```
-
----
+**Nota**: Los pagos se pueden visualizar y gestionar a través del Django Admin en `/admin/`. Los endpoints de listado y detalle de pagos no están implementados en la API REST ya que no son necesarios para el flujo del widget.
 
 ## 🗄️ Estructura del Proyecto
 
@@ -510,13 +391,40 @@ superfintech-ealix/
 - **URL interna**: `http://api:8000` (desde otros contenedores)
 - **URL externa**: `http://localhost:8000` (desde el navegador)
 
-### Widget
+### Widget (Producción)
 - **Puerto**: 3001
 - **URL externa**: `http://localhost:3001` (desde el navegador)
+
+### Widget Dev (Desarrollo)
+- **Puerto**: 3000
+- **URL externa**: `http://localhost:3000` (desde el navegador)
+- **Comando**: `make widget-dev` o `docker-compose up -d widget-dev`
 
 ### Host
 - **Puerto**: 3002
 - **URL externa**: `http://localhost:3002` (desde el navegador)
+
+## 🔧 Variables de Entorno
+
+### Variable: ALLOWED_DOMAINS_FOR_TESTING
+
+Dominios adicionales permitidos para validación de pagos (separados por comas).
+
+Esta variable permite añadir dominios adicionales que pueden hacer peticiones a la API además del dominio registrado del merchant. Útil para:
+- Herramientas de demo (ej: `localhost:3000` para el servidor de desarrollo del widget)
+- Webs de producción para testing
+- Entornos de staging
+
+**Ejemplo en `.env`**:
+```env
+# Para desarrollo local (servidor de desarrollo del widget)
+ALLOWED_DOMAINS_FOR_TESTING=localhost:3000
+
+# Para producción con múltiples dominios de testing
+ALLOWED_DOMAINS_FOR_TESTING=localhost:3000,demo.example.com,staging.myshop.com
+```
+
+**Nota**: Si no se configura esta variable, no se permiten dominios adicionales (solo el dominio registrado del merchant). Esto es más seguro y fuerza la configuración explícita en el `.env`.
 
 ## 🛠️ Comandos Útiles
 
@@ -649,9 +557,3 @@ const ORDER_CONFIG = {
 ### Error "No changes detected"
 - Verifica que los modelos estén en archivos `models.py` en la raíz de cada app
 - Asegúrate de que las apps estén correctamente configuradas en `apps.py`
-
-## 📚 Documentación Adicional
-
-- [Guía de Desarrollo](GUIA_DESARROLLO.md) - Guía detallada del proyecto
-- [Propuesta de API](PROPUESTA_API.md) - Diseño de la API
-- [Contexto del Challenge](Context.md) - Requisitos del desafío

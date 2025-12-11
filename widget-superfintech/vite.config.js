@@ -22,7 +22,17 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true
+    host: '0.0.0.0',  // Permitir acceso desde fuera del contenedor
+    open: false,  // No abrir automáticamente en Docker
+    // Permitir servir el index.html en desarrollo aunque esté en modo lib
+    fs: {
+      strict: false
+    }
+  },
+  // En desarrollo, no usar modo lib para poder servir el index.html
+  // Solo usar lib mode en build
+  define: {
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development')
   }
 });
 
