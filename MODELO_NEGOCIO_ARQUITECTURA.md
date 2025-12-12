@@ -49,7 +49,7 @@ PostgreSQL (Base de Datos)
 
 **Por qué:**
 - ✅ **Sin dependencias**: Funciona en cualquier e-commerce sin conflictos
-- ✅ **Tamaño mínimo**: ~15KB minificado (rápida carga)
+- ✅ **Tamaño mínimo**: ~9KB minificado (rápida carga)
 - ✅ **Compatibilidad universal**: Todos los navegadores modernos
 - ✅ **Fácil integración**: 2 líneas de código
 
@@ -59,6 +59,7 @@ PostgreSQL (Base de Datos)
 
 **Integración en E-commerce:**
 ```html
+<link rel="stylesheet" href="http://localhost:3001/superpayment-widget.css">
 <div id="superpayment-widget-container"></div>
 <!-- El e-commerce solo necesita esto -->
 <script src="https://cdn.superpayment.com/widget.js"></script>
@@ -80,6 +81,18 @@ PostgreSQL (Base de Datos)
 - ✅ **ORM potente**: Facilita consultas complejas y migraciones
 - ✅ **Admin panel**: Dashboard interno sin desarrollo adicional, nos da agilidad
 - ✅ **Seguridad**: Protecciones built-in contra SQL injection, XSS, CSRF
+  - **SQL Injection**: Ataque donde un atacante inyecta código SQL malicioso en una consulta
+    - **Ejemplo**: Si un input de usuario se concatena directamente en una query SQL: `"SELECT * FROM vouchers WHERE code = '" + user_input + "'"`
+    - **Ataque**: Usuario ingresa `' OR '1'='1` → La query se convierte en `SELECT * FROM vouchers WHERE code = '' OR '1'='1'` (devuelve todos los vouchers)
+    - **Protección Django**: El ORM de Django escapa automáticamente los parámetros, haciendo imposible la inyección
+  - **XSS (Cross-Site Scripting)**: Ataque donde un atacante inyecta código JavaScript malicioso que se ejecuta en el navegador de otros usuarios
+    - **Ejemplo**: Si mostramos datos del usuario sin escapar: `<div>{{ user_input }}</div>` y el usuario ingresa `<script>alert('hack')</script>`
+    - **Ataque**: El script se ejecuta en el navegador de otros usuarios, pudiendo robar cookies, sesiones, etc.
+    - **Protección Django**: Los templates de Django escapan automáticamente el HTML, convirtiendo `<script>` en `&lt;script&gt;` (texto, no código)
+  - **CSRF (Cross-Site Request Forgery)**: Ataque donde un sitio web malicioso hace peticiones en nombre de un usuario autenticado
+    - **Ejemplo**: Usuario está logueado en SuperPayment, visita un sitio malicioso que tiene un formulario que envía una petición a SuperPayment
+    - **Ataque**: El navegador envía automáticamente las cookies de sesión, haciendo que la petición parezca legítima
+    - **Protección Django**: Django genera tokens CSRF únicos para cada formulario, el sitio malicioso no puede obtener el token válido
 - ✅ **Ecosistema**: Miles de paquetes (django-ratelimit, django-cors-headers, etc.)
 
 **Arquitectura de la aplicación:**
@@ -127,6 +140,14 @@ api-superfintech/
 **Por qué no usar:**
 - ❌ MySQL: Menos features avanzadas, peor manejo de concurrencia
 - ❌ MongoDB: No tiene ACID por defecto, riesgo de perder datos financieros
+  - **Problemas al mover/migrar datos**:
+    - **Esquemas flexibles**: MongoDB permite documentos con estructuras diferentes en la misma colección, lo que causa inconsistencias al migrar datos
+    - **Falta de transacciones ACID**: Sin transacciones atómicas, es difícil migrar datos de forma segura (puedes perder datos parciales si falla la migración)
+    - **Migraciones complejas**: Cambiar la estructura de documentos requiere scripts complejos y puede causar downtime
+    - **Sharding problemático**: Si usas sharding (distribución de datos), mover datos entre shards es complejo y puede causar inconsistencias
+    - **Validación de datos**: Aunque MongoDB tiene validación de esquemas, es opcional y muchos proyectos no la usan, causando datos inconsistentes difíciles de migrar
+    - **Ejemplo práctico**: Si necesitas migrar el campo "balance" de un tipo a otro, sin transacciones ACID puedes tener algunos documentos migrados y otros no, causando inconsistencias
+  - **Para sistemas financieros**: La falta de ACID y los problemas de migración hacen que MongoDB sea arriesgado para datos críticos como balances de vouchers y transacciones de pago
 - ❌ DynamoDB: Vendor lock-in, costos altos a escala
   - **Vendor lock-in**: Significa que quedas "atrapado" con un proveedor específico (en este caso AWS). Si quieres migrar a otro proveedor o usar otra tecnología, es muy difícil o costoso porque:
     - DynamoDB tiene una API y estructura de datos única de AWS
@@ -140,6 +161,25 @@ api-superfintech/
 - Caché de vouchers: Balance y estado (TTL: 5 minutos)
 - Rate limiting: Contadores por IP/API key
 - Locks distribuidos: Prevenir race conditions en actualizaciones de balance
+  - **Race condition**: Situación donde dos procesos intentan modificar el mismo dato simultáneamente, causando resultados incorrectos
+  - **Ejemplo práctico con balance de voucher**:
+    - Voucher tiene balance de €100
+    - Dos pagos de €60 se procesan simultáneamente (Pago A y Pago B)
+    - **Sin lock (race condition)**:
+      1. Pago A lee balance: €100
+      2. Pago B lee balance: €100 (ambos leen antes de que ninguno actualice)
+      3. Pago A calcula: €100 - €60 = €40, escribe €40
+      4. Pago B calcula: €100 - €60 = €40, escribe €40
+      5. **Resultado incorrecto**: Balance final es €40, pero debería ser -€20 (insuficiente) o solo uno debería aprobarse
+    - **Con lock distribuido (Redis)**:
+      1. Pago A adquiere lock del voucher
+      2. Pago A lee balance: €100
+      3. Pago B intenta adquirir lock → Espera (Pago A lo tiene)
+      4. Pago A calcula: €100 - €60 = €40, escribe €40, libera lock
+      5. Pago B adquiere lock, lee balance: €40
+      6. Pago B calcula: €40 - €60 = -€20 (insuficiente), rechaza pago
+      7. **Resultado correcto**: Solo un pago se procesa, el otro se rechaza correctamente
+  - **Por qué es crítico**: En un sistema de pagos, no puedes permitir que dos pagos con el mismo voucher se procesen simultáneamente, causando balances incorrectos o pagos duplicados
 
 **Cola de Mensajería (Para alto volumen):**
 - **RabbitMQ**: Procesamiento asíncrono de pagos, envío de webhooks, generación de reportes
@@ -452,10 +492,10 @@ Para máxima seguridad, el e-commerce debería tener un backend que:
 
 ### Mantenibilidad
 
-- **Código Modular**: Separación clara de concerns (merchants, vouchers, payments)
+- **Código Modular**: Separación clara de módulos (merchants, vouchers, payments)
 - **Tecnologías Estándar**: Django y PostgreSQL son estándares de la industria
 - **Documentación**: APIs documentadas y código comentado
-- **Tests**: Tests automatizados para validar funcionalidad crítica
+- **Tests**: Tests automatizados para validar funcionalidad crítica, no quedarnos con el happy path, buscar siempre la vuelta de tuerca
 - **CI/CD**: Despliegues automatizados y seguros
 
 ### Costo
